@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartBite — College Canteen System</title>
+  <style>
+    :root {
+      --primary: #ea580c;
+      --primary-dark: #c2410c;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #16a34a;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: white; padding: 16px 28px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.35rem; letter-spacing: 0.5px; }
+    header span { color: #fb923c; }
+    .container { max-width: 1120px; margin: 26px auto; padding: 0 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; box-shadow: 0 2px 6px rgba(15,23,42,0.04);
+      margin-bottom: 20px;
+    }
+    .auth-box { max-width: 430px; margin: 40px auto; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .tab {
+      flex: 1; padding: 10px; border: 1px solid var(--border); background: #f1f5f9;
+      border-radius: 8px; cursor: pointer; font-weight: 600; text-align: center;
+    }
+    .tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; color: var(--muted); }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.95rem;
+    }
+    button {
+      background: var(--primary); color: white; border: none; padding: 10px 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.92rem;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #334155; }
+    button.danger { background: var(--red); }
+    button.success { background: var(--green); }
+    button:disabled { background: #cbd5e1; cursor: not-allowed; }
+    .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .food-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between; background: #fff;
+    }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+    }
+    .b-cat { background: #ffedd5; color: #c2410c; }
+    .b-ok { background: #dcfce7; color: #15803d; }
+    .b-out { background: #fee2e2; color: #b91c1c; }
+    .b-status { background: #e0f2fe; color: #0369a1; }
+    .cat-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .cat-btn { background: #e2e8f0; color: #1e293b; padding: 7px 14px; }
+    .cat-btn.active { background: #0f172a; color: white; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+    .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .stat { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .stat h3 { margin: 4px 0 0; font-size: 1.35rem; }
+    .hidden { display: none; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: white;
+      padding: 12px 18px; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.2); z-index: 99;
+    }
+    @media (max-width: 820px) { .grid-2, .stat-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Smart<span>Bite</span> — College Canteen</h1>
+  <div id="userBar" class="hidden">
+    <span id="userLabel" style="margin-right:14px;font-weight:600;"></span>
+    <button class="secondary" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="authView" class="card auth-box">
+    <div class="tabs">
+      <div class="tab active" id="tabStudent" onclick="switchAuthTab('STUDENT')">Student Login</div>
+      <div class="tab" id="tabRegister" onclick="switchAuthTab('REGISTER')">Register</div>
+      <div class="tab" id="tabAdmin" onclick="switchAuthTab('ADMIN')">Admin Login</div>
+    </div>
+
+    <div id="loginForm">
+      <label id="idLabel">Student USN</label>
+      <input id="loginId" placeholder="e.g., 1RV25CS001" />
+      <label>Password</label>
+      <input id="loginPass" type="password" placeholder="Enter password" />
+      <button style="width:100%;margin-top:16px;" onclick="submitLogin()">Login</button>
+      <p style="font-size:0.8rem;color:var(--muted);margin-top:12px;">
+        Demo Student: <b>1RV25CS001</b> / <b>pass123</b><br/>
+        Demo Admin: <b>ADMIN01</b> / <b>admin123</b>
+      </p>
+    </div>
+
+    <div id="registerForm" class="hidden">
+      <label>College USN</label>
+      <input id="regUsn" placeholder="e.g., 1RV25CS099" />
+      <label>Full Name</label>
+      <input id="regName" placeholder="Your Name" />
+      <label>Branch</label>
+      <input id="regBranch" placeholder="e.g., CSE" />
+      <label>Create Password</label>
+      <input id="regPass" type="password" placeholder="Password" />
+      <button style="width:100%;margin-top:16px;" onclick="submitRegister()">Create Student Account</button>
+    </div>
+  </div>
+
+  <div id="studentView" class="hidden">
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <h2 style="margin-top:0;">Canteen Menu</h2>
+          <div class="cat-bar">
+            <button class="cat-btn active" onclick="filterMenu('ALL', this)">All</button>
+            <button class="cat-btn" onclick="filterMenu('BREAKFAST', this)">Breakfast</button>
+            <button class="cat-btn" onclick="filterMenu('LUNCH', this)">Lunch</button>
+            <button class="cat-btn" onclick="filterMenu('SNACKS', this)">Snacks</button>
+            <button class="cat-btn" onclick="filterMenu('DINNER', this)">Dinner</button>
+          </div>
+          <div id="studentMenuGrid" class="menu-grid"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 style="margin:0;">My Orders</h2>
+            <button class="secondary" onclick="loadStudentOrders()">Refresh Status</button>
+          </div>
+          <div style="overflow-x:auto;margin-top:12px;">
+            <table>
+              <thead>
+                <tr><th>Order ID</th><th>Items</th><th>Slot</th><th>Total</th><th>Payment</th><th>Status</th><th>Action</th></tr>
+              </thead>
+              <tbody id="studentOrdersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2 style="margin-top:0;">Your Cart</h2>
+          <div id="cartItems"></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem;">
+            <span>Total</span><span id="cartTotal">Rs. 0.00</span>
+          </div>
+
+          <label>Collection Time Slot</label>
+          <select id="slotSelect"></select>
+
+          <label>Payment Method</label>
+          <select id="payType" onchange="toggleUpiInput()">
+            <option value="CASH">Cash on Collection</option>
+            <option value="ONLINE">Online (UPI)</option>
+          </select>
+
+          <div id="upiBox" class="hidden">
+            <label>UPI ID</label>
+            <input id="upiId" placeholder="e.g., rahul@upi" />
+          </div>
+
+          <button style="width:100%;margin-top:16px;" onclick="placeOrder()">Confirm & Place Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminView" class="hidden">
+    <div class="stat-row">
+      <div class="stat"><small>Active Orders</small><h3 id="statOrders">0</h3></div>
+      <div class="stat"><small>Cancelled</small><h3 id="statCancelled">0</h3></div>
+      <div class="stat"><small>Collected Revenue</small><h3 id="statRevenue">Rs. 0</h3></div>
+      <div class="stat"><small>Pending Cash</small><h3 id="statPending">Rs. 0</h3></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;">Incoming Orders Queue</h2>
+        <button class="secondary" onclick="loadAdminData()">Refresh</button>
+      </div>
+      <div style="overflow-x:auto;margin-top:12px;">
+        <table>
+          <thead>
+            <tr><th>Order ID</th><th>Student</th><th>Slot</th><th>Items</th><th>Amount</th><th>Payment</th><th>Status</th><th>Update</th></tr>
+          </thead>
+          <tbody id="adminOrdersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;">Manage Menu by Meal Category</h2>
+      <div style="display:grid;grid-template-columns:2fr 1.2fr 1fr auto;gap:10px;align-items:end;margin-bottom:18px;">
+        <div><label>Item Name</label><input id="newItemName" placeholder="e.g., Paneer Roll" /></div>
+        <div>
+          <label>Meal Category</label>
+          <select id="newItemCat">
+            <option value="BREAKFAST">BREAKFAST</option>
+            <option value="LUNCH">LUNCH</option>
+            <option value="SNACKS">SNACKS</option>
+            <option value="DINNER">DINNER</option>
+          </select>
+        </div>
+        <div><label>Price (Rs.)</label><input id="newItemPrice" type="number" placeholder="50" /></div>
+        <button onclick="addMenuItem()">+ Add Item</button>
+      </div>
+
+      <div class="cat-bar">
+        <button class="cat-btn active" onclick="filterAdminMenu('ALL', this)">All</button>
+        <button class="cat-btn" onclick="filterAdminMenu('BREAKFAST', this)">Breakfast</button>
+        <button class="cat-btn" onclick="filterAdminMenu('LUNCH', this)">Lunch</button>
+        <button class="cat-btn" onclick="filterAdminMenu('SNACKS', this)">Snacks</button>
+        <button class="cat-btn" onclick="filterAdminMenu('DINNER', this)">Dinner</button>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Item Name</th><th>Category</th><th>Price (Rs.)</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="adminMenuBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+  let currentUser = null;
+  let authMode = 'STUDENT';
+  let menuData = [];
+  let cart = {};
+  let studentCatFilter = 'ALL';
+  let adminCatFilter = 'ALL';
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    setTimeout(() => t.classList.add('hidden'), 3200);
+  }
+
+  function switchAuthTab(mode) {
+    authMode = mode;
+    ['tabStudent', 'tabRegister', 'tabAdmin'].forEach(id => document.getElementById(id).classList.remove('active'));
+    document.getElementById('loginForm').classList.toggle('hidden', mode === 'REGISTER');
+    document.getElementById('registerForm').classList.toggle('hidden', mode !== 'REGISTER');
+    if (mode === 'STUDENT') {
+      document.getElementById('tabStudent').classList.add('active');
+      document.getElementById('idLabel').textContent = 'Student USN';
+      document.getElementById('loginId').placeholder = 'e.g., 1RV25CS001';
+    } else if (mode === 'ADMIN') {
+      document.getElementById('tabAdmin').classList.add('active');
+      document.getElementById('idLabel').textContent = 'Admin ID';
+      document.getElementById('loginId').placeholder = 'e.g., ADMIN01';
+    } else {
+      document.getElementById('tabRegister').classList.add('active');
+    }
+  }
+
+  async function postForm(url, data) {
+    const body = new URLSearchParams(data).toString();
+    const res = await fetch(url, { method: 'POST', body });
+    return res.json();
+  }
+
+  async function submitLogin() {
+    const res = await postForm('/api/login', {
+      id: document.getElementById('loginId').value,
+      password: document.getElementById('loginPass').value,
+      role: authMode
+    });
+    if (!res.ok) return showToast(res.error);
+    currentUser = res;
+    document.getElementById('authView').classList.add('hidden');
+    document.getElementById('userBar').classList.remove('hidden');
+    document.getElementById('userLabel').textContent = `${res.name} (${res.id})`;
+
+    if (res.role === 'STUDENT') {
+      document.getElementById('studentView').classList.remove('hidden');
+      loadStudentData();
+    } else {
+      document.getElementById('adminView').classList.remove('hidden');
+      loadAdminData();
+    }
+  }
+
+  async function submitRegister() {
+    const res = await postForm('/api/register', {
+      usn: document.getElementById('regUsn').value,
+      name: document.getElementById('regName').value,
+      branch: document.getElementById('regBranch').value,
+      password: document.getElementById('regPass').value
+    });
+    if (!res.ok) return showToast(res.error);
+    showToast(res.message);
+    switchAuthTab('STUDENT');
+  }
+
+  function logout() {
+    currentUser = null; cart = {};
+    document.getElementById('studentView').classList.add('hidden');
+    document.getElementById('adminView').classList.add('hidden');
+    document.getElementById('userBar').classList.add('hidden');
+    document.getElementById('authView').classList.remove('hidden');
+  }
+
+  async function loadStudentData() {
+    menuData = await (await fetch('/api/menu')).json();
+    renderStudentMenu();
+    renderCart();
+    const slots = await (await fetch('/api/slots')).json();
+    document.getElementById('slotSelect').innerHTML = slots
+      .map(s => `<option value="${s.id}" ${!s.available ? 'disabled' : ''}>${s.display}</option>`).join('');
+    loadStudentOrders();
+  }
+
+  function filterMenu(cat, btn) {
+    studentCatFilter = cat;
+    btn.parentElement.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderStudentMenu();
+  }
+
+  function renderStudentMenu() {
+    const filtered = studentCatFilter === 'ALL' ? menuData : menuData.filter(m => m.category === studentCatFilter);
+    document.getElementById('studentMenuGrid').innerHTML = filtered.map(item => `
+      <div class="food-card">
+        <div>
+          <span class="badge b-cat">${item.category}</span>
+          <span class="badge ${item.available ? 'b-ok' : 'b-out'}">${item.available ? 'Available' : 'Sold Out'}</span>
+          <h3 style="margin:10px 0 4px;">${item.name}</h3>
+          <p style="margin:0 0 12px;font-weight:700;color:var(--primary);">Rs. ${item.price.toFixed(2)}</p>
+        </div>
+        <button ${!item.available ? 'disabled' : ''} onclick="addToCart(${item.id})">+ Add to Cart</button>
+      </div>
+    `).join('');
+  }
+
+  function addToCart(id) {
+    cart[id] = (cart[id] || 0) + 1;
+    renderCart();
+  }
+
+  function changeQty(id, delta) {
+    cart[id] = (cart[id] || 0) + delta;
+    if (cart[id] <= 0) delete cart[id];
+    renderCart();
+  }
+
+  function renderCart() {
+    const entries = Object.entries(cart);
+    let total = 0;
+    if (entries.length === 0) {
+      document.getElementById('cartItems').innerHTML = '<p style="color:var(--muted);">Cart is empty.</p>';
+      document.getElementById('cartTotal').textContent = 'Rs. 0.00';
+      return;
+    }
+    document.getElementById('cartItems').innerHTML = entries.map(([id, qty]) => {
+      const item = menuData.find(m => m.id == id);
+      if (!item) return '';
+      total += item.price * qty;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div><b>${item.name}</b><br><small>Rs. ${item.price} x ${qty}</small></div>
+        <div>
+          <button class="secondary" style="padding:4px 9px;" onclick="changeQty(${id},-1)">-</button>
+          <span style="margin:0 6px;font-weight:700;">${qty}</span>
+          <button style="padding:4px 9px;" onclick="changeQty(${id},1)">+</button>
+        </div>
+      </div>`;
+    }).join('');
+    document.getElementById('cartTotal').textContent = `Rs. ${total.toFixed(2)}`;
+  }
+
+  function toggleUpiInput() {
+    document.getElementById('upiBox').classList.toggle('hidden', document.getElementById('payType').value !== 'ONLINE');
+  }
+
+  async function placeOrder() {
+    const itemsStr = Object.entries(cart).map(([id, qty]) => `${id}:${qty}`).join(',');
+    const res = await postForm('/api/order/place', {
+      usn: currentUser.id,
+      items: itemsStr,
+      slotId: document.getElementById('slotSelect').value,
+      payType: document.getElementById('payType').value,
+      upiId: document.getElementById('upiId').value
+    });
+    if (!res.ok) return showToast(res.error);
+    cart = {};
+    showToast(`Order ${res.orderId} placed! (${res.paid ? 'Paid Online' : 'Pay Cash at Counter'})`);
+    loadStudentData();
+  }
+
+  async function loadStudentOrders() {
+    const orders = await (await fetch(`/api/orders?usn=${encodeURIComponent(currentUser.id)}`)).json();
+    document.getElementById('studentOrdersBody').innerHTML = orders.length === 0
+      ? '<tr><td colspan="7">No orders placed yet.</td></tr>'
+      : orders.map(o => `<tr>
+          <td><b>${o.orderId}</b></td>
+          <td>${o.items}</td>
+          <td>${o.slot}</td>
+          <td>Rs. ${o.total.toFixed(2)}</td>
+          <td>${o.paymentMode}<br><span class="badge ${o.paid ? 'b-ok' : 'b-out'}">${o.paid ? 'PAID' : 'PENDING'}</span></td>
+          <td><span class="badge b-status">${o.status}</span></td>
+          <td>${(o.status === 'PLACED' || o.status === 'ACCEPTED')
+            ? `<button class="danger" style="padding:5px 10px;" onclick="cancelOrder('${o.orderId}')">Cancel</button>` : '-'}</td>
+        </tr>`).join('');
+  }
+
+  async function cancelOrder(orderId) {
+    const res = await postForm('/api/order/cancel', { orderId });
+    if (!res.ok) return showToast(res.error);
+    showToast(`Order ${orderId} cancelled.`);
+    loadStudentData();
+  }
+
+  async function loadAdminData() {
+    menuData = await (await fetch('/api/menu')).json();
+    const orders = await (await fetch('/api/orders')).json();
+
+    let active = 0, cancelled = 0, rev = 0, pending = 0;
+    orders.forEach(o => {
+      if (o.status === 'CANCELLED') cancelled++;
+      else {
+        active++;
+        if (o.paid) rev += o.total; else pending += o.total;
+      }
+    });
+    document.getElementById('statOrders').textContent = active;
+    document.getElementById('statCancelled').textContent = cancelled;
+    document.getElementById('statRevenue').textContent = `Rs. ${rev.toFixed(0)}`;
+    document.getElementById('statPending').textContent = `Rs. ${pending.toFixed(0)}`;
+
+    document.getElementById('adminOrdersBody').innerHTML = orders.length === 0
+      ? '<tr><td colspan="8">No incoming orders yet.</td></tr>'
+      : orders.map(o => `<tr>
+          <td><b>${o.orderId}</b></td>
+          <td>${o.studentName}<br><small>${o.usn}</small></td>
+          <td>${o.slot}</td>
+          <td>${o.items}</td>
+          <td>Rs. ${o.total.toFixed(2)}</td>
+          <td>${o.paymentMode}<br>
+            ${o.paid ? '<span class="badge b-ok">PAID</span>'
+              : `<button class="success" style="padding:4px 8px;margin-top:4px;" onclick="markPaid('${o.orderId}')">Mark Paid</button>`}
+          </td>
+          <td><span class="badge b-status">${o.status}</span></td>
+          <td>
+            <select onchange="updateOrderStatus('${o.orderId}', this.value)">
+              ${['PLACED','ACCEPTED','PREPARING','READY','COLLECTED','CANCELLED'].map(s =>
+                `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>`).join('');
+
+    renderAdminMenu();
+  }
+
+  function filterAdminMenu(cat, btn) {
+    adminCatFilter = cat;
+    btn.parentElement.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderAdminMenu();
+  }
+
+  function renderAdminMenu() {
+    const list = adminCatFilter === 'ALL' ? menuData : menuData.filter(m => m.category === adminCatFilter);
+    document.getElementById('adminMenuBody').innerHTML = list.map(item => `<tr>
+      <td>${item.id}</td>
+      <td><b>${item.name}</b></td>
+      <td><span class="badge b-cat">${item.category}</span></td>
+      <td><input id="price_${item.id}" type="number" value="${item.price}" style="width:90px;" /></td>
+      <td><span class="badge ${item.available ? 'b-ok' : 'b-out'}">${item.available ? 'Available' : 'Sold Out'}</span></td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="secondary" style="padding:5px 10px;" onclick="savePrice(${item.id})">Save Price</button>
+        <button style="padding:5px 10px;" onclick="toggleAvail(${item.id}, ${!item.available})">${item.available ? 'Mark Sold Out' : 'Mark Available'}</button>
+        <button class="danger" style="padding:5px 10px;" onclick="deleteMenu(${item.id})">Remove</button>
+      </td>
+    </tr>`).join('');
+  }
+
+  async function addMenuItem() {
+    const res = await postForm('/api/admin/menu/add', {
+      name: document.getElementById('newItemName').value,
+      category: document.getElementById('newItemCat').value,
+      price: document.getElementById('newItemPrice').value
+    });
+    if (!res.ok) return showToast(res.error);
+    document.getElementById('newItemName').value = '';
+    document.getElementById('newItemPrice').value = '';
+    showToast('Menu item added!');
+    loadAdminData();
+  }
+
+  async function savePrice(id) {
+    const res = await postForm('/api/admin/menu/edit', { id, price: document.getElementById(`price_${id}`).value });
+    if (!res.ok) return showToast(res.error);
+    showToast('Price updated!');
+    loadAdminData();
+  }
+
+  async function toggleAvail(id, available) {
+    await postForm('/api/admin/menu/edit', { id, available });
+    showToast('Availability updated!');
+    loadAdminData();
+  }
+
+  async function deleteMenu(id) {
+    await postForm('/api/admin/menu/delete', { id });
+    showToast('Item removed.');
+    loadAdminData();
+  }
+
+  async function updateOrderStatus(orderId, status) {
+    await postForm('/api/admin/order/status', { orderId, status });
+    showToast(`Order ${orderId} -> ${status}`);
+    loadAdminData();
+  }
+
+  async function markPaid(orderId) {
+    await postForm('/api/admin/order/paid', { orderId });
+    showToast(`Cash payment recorded for ${orderId}`);
+    loadAdminData();
+  }
+</script>
+</body>
+</html>
