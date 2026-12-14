@@ -63,9 +63,9 @@ public class SmartBiteWebServer {
     }
 
     private static void seedData() {
-        userRepo.add(new Student("1RV25CS001", "Rahul", "pass123", "CSE"));
-        userRepo.add(new Student("1RV25IS014", "Ananya", "pass123", "ISE"));
-        userRepo.add(new Admin("ADMIN01", "Ramesh", "admin123", "Canteen Manager"));
+        userRepo.add(new Student("1JS25IS052", "Kenith", "pass123", "ISE"));
+        userRepo.add(new Student("1JS25IS053", "Keshav", "pass123", "ISE"));
+        userRepo.add(new Admin("ADMIN01", "Arun", "admin123", "Canteen Manager"));
 
         menuRepo.add(new FoodItem(101, "Masala Dosa", FoodCategory.BREAKFAST, 45.0, true));
         menuRepo.add(new FoodItem(102, "Idli Vada (2 Pc)", FoodCategory.BREAKFAST, 35.0, true));
